@@ -1,0 +1,10 @@
+Server1:
+    address: server.playserver.cc.cd
+    port: 47827
+    type: je
+
+Server2:
+   address: server.playserver.cc.cd
+   port: 49780
+   type: be
+    

@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>服务器状态</title>
+    <link rel="icon" href="./images/icon.png" type="image/png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.1/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/clipboard.js/2.0.11/clipboard.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
+    <style>
+        @font-face {
+            font-family: 'CustomFont';
+            src: url('./resources/font.otf') format('opentype');
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'CustomFont', 'Segoe UI', Roboto, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background: #1a1a1a;
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+        .container {
+            max-width: 880px;
+            width: 100%;
+            background: rgba(20, 20, 20, 0.88);
+            backdrop-filter: blur(4px);
+            border-radius: 20px;
+            padding: 28px 24px;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.7);
+        }
+        .global-logo {
+            text-align: center;
+            margin-bottom: 12px;
+        }
+        .global-logo img {
+            max-width: 800px;
+            height: auto;
+            display: inline-block;
+        }
+        .announcement {
+            background: rgba(0,0,0,0.5);
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 24px;
+            border-left: 4px solid #f0b429;
+            color: #eee;
+        }
+        .announcement .formula-area {
+            text-align: center;
+            padding: 10px 0 6px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 12px;
+        }
+        .announcement .formula-area .formula-display {
+            font-size: 2rem;
+            font-weight: 600;
+            color: #fff;
+            letter-spacing: 1px;
+        }
+        .announcement .formula-area .formula-name {
+            font-size: 0.85rem;
+            color: #bbb;
+            margin-top: 4px;
+        }
+        .announcement h1, .announcement h2, .announcement h3 { color: #fff; margin: 0.5em 0 0.3em; }
+        .announcement p { margin: 0.5em 0; }
+        .announcement a { color: #f0b429; }
+        .announcement code { background: #2d2d2d; padding: 0.2em 0.4em; border-radius: 4px; }
+        .announcement pre {
+            position: relative;
+            background: #1e1e1e;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 0.8em 0;
+        }
+        .announcement pre code { background: none; padding: 0; }
+        .copy-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: #3a3a3a;
+            border: none;
+            color: #ccc;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            opacity: 0.7;
+            transition: 0.2s;
+        }
+        .copy-btn:hover { opacity:1; background:#555; }
+        .announcement .katex-display { margin: 0.8em 0; }
+        h1 { text-align:center; font-weight:500; font-size:2rem; margin-bottom:4px; color:#eee; letter-spacing:2px; }
+        .server-card {
+            background: rgba(0,0,0,0.65);
+            border-radius:14px;
+            padding:18px 22px;
+            margin-bottom:20px;
+            border-left:4px solid #555;
+        }
+        .server-card:last-child { margin-bottom:0; }
+        .server-header { display:flex; align-items:center; flex-wrap:wrap; gap:12px 18px; }
+        .server-icon {
+            width:44px;
+            height:44px;
+            border-radius:8px;
+            background:#2a2a2a;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            overflow:hidden;
+            border:1px solid #444;
+            flex-shrink:0;
+        }
+        .server-icon img {
+            width:100%;
+            height:100%;
+            object-fit:cover;
+            display:block;
+        }
+        .server-icon .fallback { font-size:22px; color:#888; }
+        .server-info { flex:1; min-width:140px; }
+        .server-name { font-size:1.3rem; font-weight:600; color:#f0f0f0; display:inline-block; margin-right:10px; }
+        .server-type { font-size:0.7rem; background:#444; color:#ddd; padding:2px 12px; border-radius:20px; text-transform:uppercase; display:inline-block; vertical-align:middle; }
+        .server-address { font-size:0.8rem; color:#aaa; background:rgba(255,255,255,0.08); padding:2px 12px; border-radius:16px; display:inline-block; margin-top:2px; }
+        .status-badge { padding:4px 18px; border-radius:30px; font-weight:700; font-size:0.9rem; text-transform:uppercase; letter-spacing:0.8px; background:#666; color:#fff; white-space:nowrap; }
+        .status-online { background:#2e9b4a; }
+        .status-offline { background:#b33c3c; }
+        .status-loading { background:#7a7a3a; }
+        .server-details { margin-top:14px; display:grid; grid-template-columns:repeat(auto-fit, minmax(100px,1fr)); gap:10px; }
+        .detail-item { background:rgba(0,0,0,0.5); border-radius:8px; padding:8px 12px; text-align:center; }
+        .detail-label { font-size:0.6rem; text-transform:uppercase; color:#999; letter-spacing:0.5px; }
+        .detail-value { font-size:1rem; font-weight:500; color:#eee; margin-top:2px; word-break:break-all; }
+        .motd { grid-column:1/-1; background:rgba(0,0,0,0.5); border-radius:8px; padding:8px 12px; text-align:center; color:#ccc; font-style:italic; }
+        .player-list { grid-column:1/-1; background:rgba(0,0,0,0.5); border-radius:8px; padding:8px 12px; text-align:center; font-size:0.85rem; color:#aac; }
+        .error-msg { grid-column:1/-1; color:#f1c40f; background:rgba(0,0,0,0.6); padding:10px; border-radius:8px; text-align:center; }
+        .global-error { background:#b33c3c; padding:20px; border-radius:16px; text-align:center; color:#fff; }
+        .delay-info {
+            font-size: 0.8rem;
+            color: #aaa;
+            text-align: right;
+            margin-top: 6px;
+            grid-column: 1 / -1;
+        }
+        .loading-spinner {
+            display: inline-block;
+            width: 30px;
+            height: 30px;
+            border: 4px solid rgba(255,255,255,0.1);
+            border-top-color: #f0b429;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .loading-text {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            color: #aaa;
+            padding: 20px;
+        }
+        @media (max-width:600px) { .container { padding:16px; } .server-header { flex-direction:column; align-items:stretch; } .status-badge { align-self:flex-start; } }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="global-logo">
+        <img src="./images/mc.svg" alt="Minecraft Logo" onerror="this.style.display='none'">
+    </div>
+    <div id="announcement" class="announcement"></div>
+    <h1>SERVER STATUS</h1>
+    <div id="serverList"></div>
+</div>
+
+<script>
+    const ANNOUNCE_API = 'https://announce.playserver.cc.cd/api.php';
+
+    // ========== 1. 加载公告 ==========
+    (async function loadAnnouncement() {
+        const container = document.getElementById('announcement');
+        try {
+            const resp = await fetch(ANNOUNCE_API);
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const data = await resp.json();
+            const markdown = data.content || '';
+
+            let formulaHtml = '';
+            let formulaName = '';
+            try {
+                const formulaResp = await fetch('./resources/latex.json');
+                if (formulaResp.ok) {
+                    const formulaData = await formulaResp.json();
+                    const keys = Object.keys(formulaData);
+                    if (keys.length > 0) {
+                        const today = new Date().toDateString();
+                        let hash = 0;
+                        for (let i = 0; i < today.length; i++) {
+                            hash = (hash * 31 + today.charCodeAt(i)) & 0xFFFFFFFF;
+                        }
+                        const index = Math.abs(hash) % keys.length;
+                        const entry = formulaData[keys[index]];
+                        formulaHtml = entry[0];
+                        formulaName = entry[1] || '';
+                    }
+                }
+            } catch (e) { console.warn('[公式] 加载失败:', e); }
+
+            if (!markdown.trim() && !formulaHtml) {
+                container.style.display = 'none';
+                return;
+            }
+
+            container.style.display = 'block';
+            container.innerHTML = '';
+
+            if (formulaHtml) {
+                const area = document.createElement('div');
+                area.className = 'formula-area';
+                const display = document.createElement('div');
+                display.className = 'formula-display';
+                area.appendChild(display);
+                if (formulaName) {
+                    const nameDiv = document.createElement('div');
+                    nameDiv.className = 'formula-name';
+                    nameDiv.textContent = formulaName;
+                    area.appendChild(nameDiv);
+                }
+                container.appendChild(area);
+                try {
+                    if (typeof katex !== 'undefined') {
+                        katex.render(formulaHtml, display, { displayMode: true, throwOnError: false });
+                    } else {
+                        display.textContent = formulaHtml;
+                    }
+                } catch (e) {
+                    display.textContent = formulaHtml;
+                }
+            }
+
+            if (markdown.trim() && typeof marked !== 'undefined') {
+                const contentDiv = document.createElement('div');
+                contentDiv.className = 'announcement-content';
+                contentDiv.innerHTML = marked.parse(markdown);
+                container.appendChild(contentDiv);
+
+                await new Promise((resolve) => {
+                    if (typeof renderMathInElement === 'function') {
+                        try {
+                            renderMathInElement(contentDiv, {
+                                delimiters: [
+                                    {left: '$$', right: '$$', display: true},
+                                    {left: '\\[', right: '\\]', display: true},
+                                    {left: '$', right: '$', display: false},
+                                    {left: '\\(', right: '\\)', display: false}
+                                ],
+                                throwOnError: false
+                            });
+                        } catch (e) { /* ignore */ }
+                        resolve();
+                    } else {
+                        let attempts = 0;
+                        const maxAttempts = 50;
+                        const checkInterval = setInterval(() => {
+                            attempts++;
+                            if (typeof renderMathInElement === 'function') {
+                                clearInterval(checkInterval);
+                                try {
+                                    renderMathInElement(contentDiv, {
+                                        delimiters: [
+                                            {left: '$$', right: '$$', display: true},
+                                            {left: '\\[', right: '\\]', display: true},
+                                            {left: '$', right: '$', display: false},
+                                            {left: '\\(', right: '\\)', display: false}
+                                        ],
+                                        throwOnError: false
+                                    });
+                                } catch (e) { /* ignore */ }
+                                resolve();
+                            } else if (attempts >= maxAttempts) {
+                                clearInterval(checkInterval);
+                                resolve();
+                            }
+                        }, 200);
+                    }
+                });
+
+                if (typeof hljs !== 'undefined') {
+                    contentDiv.querySelectorAll('pre code').forEach(block => {
+                        try { hljs.highlightElement(block); } catch(e) { /* ignore */ }
+                    });
+                }
+
+                if (typeof ClipboardJS !== 'undefined') {
+                    const pres = contentDiv.querySelectorAll('pre');
+                    pres.forEach(pre => {
+                        if (pre.querySelector('.copy-btn')) return;
+                        const btn = document.createElement('button');
+                        btn.className = 'copy-btn';
+                        btn.textContent = '复制';
+                        btn.setAttribute('data-clipboard-text', pre.textContent);
+                        pre.style.position = 'relative';
+                        pre.appendChild(btn);
+                    });
+                    new ClipboardJS('.copy-btn');
+                }
+            }
+        } catch (e) {
+            console.warn('[公告] 加载失败:', e);
+            container.style.display = 'none';
+        }
+    })();
+
+    // ========== 2. 随机背景 ==========
+    const bgImages = ['end.png', 'nether.png', 'dirt.png'];
+    if (bgImages.length > 0) {
+        const idx = Math.floor(Math.random() * bgImages.length);
+        document.body.style.backgroundImage = `url('./images/${bgImages[idx]}')`;
+        document.body.style.backgroundSize = 'cover';
+        document.body.style.backgroundPosition = 'center';
+        document.body.style.backgroundAttachment = 'fixed';
+    }
+
+    // ========== 3. 服务器状态查询 ==========
+    (async function() {
+        const container = document.getElementById('serverList');
+        container.innerHTML = `
+            <div style="text-align:center;padding:30px;color:#aaa;">
+                <div class="loading-text">
+                    <span class="loading-spinner"></span>
+                    加载服务器状态中...
+                </div>
+            </div>
+        `;
+
+        function fetchWithTimeout(url, options = {}, timeout = 10000) {
+            return Promise.race([
+                fetch(url, options),
+                new Promise((_, reject) => setTimeout(() => reject(new Error('请求超时')), timeout))
+            ]);
+        }
+
+        try {
+            let yamlRes;
+            try {
+                yamlRes = await fetchWithTimeout('./config.yml', {}, 5000);
+            } catch (e) {
+                throw new Error('无法读取 config.yml：' + e.message);
+            }
+            if (!yamlRes.ok) throw new Error(`config.yml HTTP ${yamlRes.status}`);
+            const yamlText = await yamlRes.text();
+
+            let config;
+            try {
+                config = jsyaml.load(yamlText);
+            } catch (e) {
+                throw new Error('YAML 解析失败：' + e.message);
+            }
+
+            const serverKeys = Object.keys(config).filter(k => k.startsWith('Server'));
+            if (serverKeys.length === 0) throw new Error('未找到 Server 配置');
+
+            const cardsHtml = [];
+            for (const key of serverKeys) {
+                const s = config[key];
+                const addr = s.address;
+                const port = s.port;
+                const type = s.type || 'je';
+                const displayType = type.toUpperCase() === 'BE' ? 'Bedrock' : 'Java';
+                const cid = `card-${key}`;
+                cardsHtml.push(`
+                    <div class="server-card" id="${cid}">
+                        <div class="server-header">
+                            <div class="server-icon" id="icon-${cid}">
+                                <img src="" alt="Server Icon" id="icon-img-${cid}" style="display:none;">
+                                <span class="fallback" id="icon-fallback-${cid}">🖥</span>
+                            </div>
+                            <div class="server-info">
+                                <span class="server-name">${key}</span>
+                                <span class="server-type">${displayType}</span>
+                                <span class="server-address">${addr}:${port}</span>
+                            </div>
+                            <span class="status-badge status-loading" id="badge-${cid}">⏳</span>
+                        </div>
+                        <div class="server-details" id="details-${cid}">
+                            <div class="detail-item"><div class="detail-label">版本</div><div class="detail-value">—</div></div>
+                            <div class="detail-item"><div class="detail-label">玩家</div><div class="detail-value">—</div></div>
+                            <div class="detail-item"><div class="detail-label">最大</div><div class="detail-value">—</div></div>
+                            <div class="motd">MOTD ...</div>
+                            <div class="delay-info" id="delay-${cid}">延迟: -- ms</div>
+                        </div>
+                    </div>
+                `);
+            }
+            container.innerHTML = cardsHtml.join('');
+
+            for (const key of serverKeys) {
+                const s = config[key];
+                const addr = s.address;
+                const port = s.port;
+                const type = s.type || 'je';
+                const cid = `card-${key}`;
+                const badge = document.getElementById(`badge-${cid}`);
+                const detailsDiv = document.getElementById(`details-${cid}`);
+                const delayEl = document.getElementById(`delay-${cid}`);
+                const iconImg = document.getElementById(`icon-img-${cid}`);
+                const iconFallback = document.getElementById(`icon-fallback-${cid}`);
+
+                const startTime = performance.now();
+
+                try {
+                    const apiUrl = `https://motd.txssb.cn/api/status?ip=${encodeURIComponent(addr)}&port=${port}&stype=${type}`;
+                    const resp = await fetchWithTimeout(apiUrl, {
+                        headers: { 'User-Agent': 'MinecraftServerStatusViewer/1.0' }
+                    }, 10000);
+
+                    const endTime = performance.now();
+                    const delay = Math.round(endTime - startTime);
+                    delayEl.textContent = `延迟: ${delay} ms`;
+
+                    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+                    const responseText = await resp.text();
+                    console.log(`[API Response for ${key}]`, responseText);
+
+                    let data;
+                    try {
+                        data = JSON.parse(responseText);
+                    } catch (e) {
+                        throw new Error('解析 JSON 失败: ' + responseText.substring(0, 200));
+                    }
+
+                    // 直接使用 data 中的字段，没有 serverData 嵌套
+                    const statusStr = (data.status || '').toString().trim();
+                    const online = statusStr === 'online' || statusStr === 'true' || data.status === true || data.status === 1;
+
+                    badge.textContent = online ? 'Online' : 'Offline';
+                    badge.className = `status-badge ${online ? 'status-online' : 'status-offline'}`;
+
+                    // 图标处理
+                    if (data.icon) {
+                        iconImg.src = data.icon;
+                        iconImg.style.display = 'block';
+                        iconFallback.style.display = 'none';
+                    } else {
+                        iconImg.style.display = 'none';
+                        iconFallback.style.display = 'block';
+                    }
+
+                    if (online) {
+                        const version = data.version || '未知';
+                        let players = '—';
+                        let maxP = '—';
+                        if (data.players) {
+                            if (typeof data.players === 'object') {
+                                players = data.players.online ?? '—';
+                                maxP = data.players.max ?? '—';
+                            } else {
+                                players = data.players;
+                            }
+                        }
+                        let motd = data.pureMotd || data.motd || '无';
+                        if (motd.includes('§')) {
+                            motd = motd.replace(/§[0-9a-fk-or]/g, '');
+                        }
+                        let playerHtml = '';
+                        if (data.players && data.players.sample && data.players.sample !== '无') {
+                            playerHtml = `<div class="player-list">👥 在线玩家：${data.players.sample}</div>`;
+                        }
+                        detailsDiv.innerHTML = `
+                            <div class="detail-item"><div class="detail-label">版本</div><div class="detail-value">${version}</div></div>
+                            <div class="detail-item"><div class="detail-label">玩家</div><div class="detail-value">${players}</div></div>
+                            <div class="detail-item"><div class="detail-label">最大</div><div class="detail-value">${maxP}</div></div>
+                            <div class="motd">${motd}</div>
+                            ${playerHtml}
+                            <div class="delay-info" id="delay-${cid}">延迟: ${delay} ms</div>
+                        `;
+                    } else {
+                        const motd = data.motd || '服务器离线';
+                        detailsDiv.innerHTML = `
+                            <div class="detail-item" style="grid-column:1/-1;"><div class="detail-label">状态</div><div class="detail-value">离线</div></div>
+                            <div class="motd">${motd}</div>
+                            <div class="delay-info" id="delay-${cid}">延迟: ${delay} ms</div>
+                        `;
+                    }
+                } catch (err) {
+                    console.error(`[Error for ${key}]`, err);
+                    badge.textContent = 'Error';
+                    badge.className = 'status-badge status-offline';
+                    detailsDiv.innerHTML = `
+                        <div class="error-msg">查询失败: ${err.message}</div>
+                        <div class="delay-info" id="delay-${cid}">延迟: -- ms</div>
+                    `;
+                }
+            }
+        } catch (err) {
+            container.innerHTML = `
+                <div class="global-error">
+                    <strong>⚠ 错误</strong><br>
+                    ${err.message}
+                    <br><small>请确保 config.yml 与页面同目录。</small>
+                </div>
+            `;
+        }
+    })();
+</script>
+</body>
+</html>

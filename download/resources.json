@@ -1,0 +1,9 @@
+{
+  "versions":[
+	  {"name" : "PCL2.exe", "url" : "https://announce.playserver.cc.cd/PCL2.exe"},
+	  {"name" : "FCL.apk", "url" : "https://announce.playserver.cc.cd/FCL.apk"},
+	  {"name" : "MCBE.apk", "url" : "https://announce.playserver.cc.cd/Minecraft.apk"},
+	  {"name" : "Velocity.apk", "url": "https://announce.playserver.cc.cd/Velocity.zip"},
+	  {"name" : "Jre4Android.apk", "url" : "https://announce.playserver.cc.cd/Jre4Android.apk"}
+    ]
+}
